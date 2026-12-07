@@ -1,0 +1,92 @@
+<UserControl x:Class="BetterGenshinImpact.View.Pages.IntelligentTaskPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:pages="clr-namespace:BetterGenshinImpact.ViewModel.Pages"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             d:DataContext="{d:DesignInstance Type=pages:IntelligentTaskPageViewModel}"
+             d:DesignHeight="700"
+             d:DesignWidth="900"
+             ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
+             ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+             FontFamily="{StaticResource TextThemeFontFamily}"
+             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+             mc:Ignorable="d">
+    <Grid Margin="{StaticResource PagePadding}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <ui:TextBlock FontTypography="BodyStrong" Text="智能任务" />
+            <ui:TextBlock Margin="0,4,0,0"
+                          Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
+                          Text="只读记录任务 OCR、剧情界面证据和内存画面预览。请先在“启动”页启动游戏截图。"
+                          TextWrapping="Wrap" />
+        </StackPanel>
+
+        <Border Grid.Row="1"
+                Margin="0,0,0,12"
+                Padding="16,12"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource ControlCornerRadius}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <ui:TextBlock Text="{Binding StatusText, Mode=OneWay}" TextWrapping="Wrap" />
+                    <ui:TextBlock Margin="0,4,0,0"
+                                  Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
+                                  Text="采样频率 1 Hz；不调用模型，不执行技能，不接管输入。"
+                                  TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="16,0,0,0" Orientation="Horizontal">
+                    <ui:Button Margin="0,0,8,0"
+                               Appearance="Primary"
+                               Command="{Binding StartCommand}"
+                               Content="开始观察"
+                               Icon="{ui:SymbolIcon Play24}" />
+                    <ui:Button Command="{Binding StopCommand}"
+                               Content="停止观察"
+                               Icon="{ui:SymbolIcon Stop24}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border Grid.Column="0"
+                    Margin="0,0,12,0"
+                    Padding="8"
+                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{DynamicResource CardBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{DynamicResource ControlCornerRadius}">
+                <Image Source="{Binding PreviewImage, Mode=OneWay}" Stretch="Uniform" />
+            </Border>
+            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <ui:TextBlock FontTypography="BodyStrong" Text="任务目标" />
+                    <ui:TextBlock Margin="0,6,0,16" Text="{Binding QuestText, Mode=OneWay}" TextWrapping="Wrap" />
+                    <ui:TextBlock FontTypography="BodyStrong" Text="剧情状态" />
+                    <ui:TextBlock Margin="0,6,0,16" Text="{Binding DialogueText, Mode=OneWay}" TextWrapping="Wrap" />
+                    <ui:TextBlock FontTypography="BodyStrong" Text="Episode 文件" />
+                    <ui:TextBlock Margin="0,6,0,0"
+                                  Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
+                                  Text="{Binding EpisodePath, Mode=OneWay}"
+                                  TextWrapping="Wrap" />
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -58,5 +58,8 @@ __pycache__/
 !.trae/skills/
 !.trae/skills/**
 
+# Intelligent Task generated episodes
+User/IntelligentTask/Episodes/
+
 # Claude
 .claude/*
