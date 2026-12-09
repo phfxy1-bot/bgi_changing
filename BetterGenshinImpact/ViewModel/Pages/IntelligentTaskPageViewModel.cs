@@ -80,7 +80,7 @@ public partial class IntelligentTaskPageViewModel : ViewModel
             QuestText = FormatQuest(observation);
             DialogueText = observation.Dialogue.Active switch
             {
-                true => "剧情中（检测到自动播放按钮）",
+                true => "剧情中（检测到对话界面）",
                 false => "非剧情（主界面证据）",
                 null => "未知（界面证据不足）"
             };
@@ -109,7 +109,8 @@ public partial class IntelligentTaskPageViewModel : ViewModel
 
         var distance = quest.DistanceM is { } value ? $" · {value:0.##} m" : string.Empty;
         var vertical = quest.VerticalRelation switch { "higher" => " · 高处", "lower" => " · 低处", _ => string.Empty };
-        return $"{quest.Raw}\n类型：{quest.Type}{distance}{vertical}";
+        var stale = quest.Stale ? "（任务栏已隐藏，沿用上次观测）" : string.Empty;
+        return $"{quest.Raw}{stale}\n类型：{quest.Type}{distance}{vertical}";
     }
 
     private static BitmapImage DecodePng(byte[] png)

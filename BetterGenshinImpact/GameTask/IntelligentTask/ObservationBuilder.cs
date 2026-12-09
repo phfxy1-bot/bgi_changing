@@ -6,7 +6,7 @@ using System.Threading;
 using BetterGenshinImpact.Core.Recognition;
 using BetterGenshinImpact.Core.Recognition.OCR;
 using BetterGenshinImpact.GameTask.Common;
-using BetterGenshinImpact.GameTask.Common.Element.Assets;
+using BetterGenshinImpact.GameTask.Common.BgiVision;
 using BetterGenshinImpact.GameTask.IntelligentTask.Model;
 using BetterGenshinImpact.GameTask.Model.Area;
 using Fischless.GameCapture;
@@ -43,6 +43,9 @@ public sealed class ObservationBuilder
 
     private readonly IOcrService _ocr;
     private readonly TimeProvider _timeProvider;
+    private readonly object _questCacheSync = new();
+    private QuestObservation? _lastQuest;
+    private int _lastQuestGeneration = -1;
 
     public ObservationBuilder(OcrFactory ocrFactory, TimeProvider timeProvider)
         : this(ocrFactory.PaddleOcr, timeProvider)
@@ -91,12 +94,19 @@ public sealed class ObservationBuilder
         try
         {
             inMainUi = (detectMainUi ?? DetectMainUi)(frame);
-            var stopAutoButtonVisible = (detectDialogue ?? DetectDialogue)(frame);
-            dialogue = stopAutoButtonVisible
-                ? new DialogueObservation { Active = true, Reason = "stop-auto-button" }
+            var inTalkUi = (detectDialogue ?? DetectTalkUi)(frame);
+            dialogue = inTalkUi
+                ? new DialogueObservation { Active = true, Reason = "talk-ui" }
                 : inMainUi
-                    ? new DialogueObservation { Active = false, Reason = "main-ui-without-stop-auto-button" }
+                    ? new DialogueObservation { Active = false, Reason = "main-ui-without-talk-ui" }
                     : new DialogueObservation { Active = null, Reason = "insufficient-ui-evidence" };
+
+            // 任务栏只存在于主世界和对话界面；背包、地图、菜单等界面不读取任务文本，
+            // 避免把物品等级、地图标签等界面文字误当成任务目标。
+            if (!inMainUi && !inTalkUi)
+            {
+                return Create("insufficient_evidence", "non-main-ui");
+            }
 
             cancellationToken.ThrowIfCancellationRequested();
             var scale = frame.GetAssetScale();
@@ -110,6 +120,15 @@ public sealed class ObservationBuilder
 
             if (parts.Text.Length == 0)
             {
+                // 剧情中游戏会隐藏任务栏，此时沿用上一次成功观测，并显式标记为沿用。
+                if (inTalkUi)
+                {
+                    var carried = TryGetCachedQuest(generation);
+                    return carried is null
+                        ? Create("empty", "dialogue-hidden")
+                        : Create("fallback", "dialogue-carried-over", carried);
+                }
+
                 return Create(inMainUi ? "empty" : "insufficient_evidence",
                     inMainUi ? "ocr-empty" : "menu-missing-ocr-empty");
             }
@@ -120,6 +139,7 @@ public sealed class ObservationBuilder
             }
 
             var quest = ParseObjective(parts.Text, parts.DistanceM, parts.VerticalRelation);
+            CacheQuest(generation, quest);
             return Create(inMainUi ? "ok" : "fallback", inMainUi ? "ok" : "fallback", quest);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -134,14 +154,57 @@ public sealed class ObservationBuilder
 
     private static bool DetectMainUi(ImageRegion frame)
     {
-        using var match = frame.Find(ElementRecognition.Get("PaimonMenu", frame));
+        return Bv.IsInMainUi(frame);
+    }
+
+    private static bool DetectTalkUi(ImageRegion frame)
+    {
+        if (Bv.IsInTalkUi(frame))
+        {
+            return true;
+        }
+
+        using var match = frame.Find(RecognitionAssets.Get("AutoSkip", "StopAutoButton", frame));
         return match.IsExist();
     }
 
-    private static bool DetectDialogue(ImageRegion frame)
+    private void CacheQuest(int generation, QuestObservation quest)
     {
-        using var match = frame.Find(RecognitionAssets.Get("AutoSkip", "StopAutoButton", frame));
-        return match.IsExist();
+        if (quest.Core.Length == 0)
+        {
+            return;
+        }
+
+        lock (_questCacheSync)
+        {
+            _lastQuest = quest;
+            _lastQuestGeneration = generation;
+        }
+    }
+
+    private QuestObservation? TryGetCachedQuest(int generation)
+    {
+        lock (_questCacheSync)
+        {
+            if (_lastQuest is null || _lastQuestGeneration != generation)
+            {
+                return null;
+            }
+
+            var quest = _lastQuest;
+            return new QuestObservation
+            {
+                Raw = quest.Raw,
+                Core = quest.Core,
+                Normalized = quest.Normalized,
+                FullNormalized = quest.FullNormalized,
+                Type = quest.Type,
+                Target = quest.Target,
+                DistanceM = quest.DistanceM,
+                VerticalRelation = quest.VerticalRelation,
+                Stale = true
+            };
+        }
     }
 
     internal static MissionParts ParseMissionParts(IEnumerable<string> values)

@@ -33,6 +33,11 @@ public sealed class QuestObservation
     public string Target { get; init; } = string.Empty;
     public double? DistanceM { get; init; }
     public string? VerticalRelation { get; init; }
+
+    /// <summary>
+    /// 本帧任务栏被隐藏（如剧情中），内容沿用上一次成功观测
+    /// </summary>
+    public bool Stale { get; init; }
 }
 
 public sealed class DialogueObservation

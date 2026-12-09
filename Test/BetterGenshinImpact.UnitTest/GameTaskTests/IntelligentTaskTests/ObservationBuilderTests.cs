@@ -89,6 +89,68 @@ public sealed class ObservationBuilderTests
         Assert.True(mat.IsDisposed);
     }
 
+    [Fact]
+    public void DialogueKeepsLastObjectiveAndMarksItStale()
+    {
+        var firstFrame = true;
+        var builder = new ObservationBuilder(new ControlledOcr(_ => firstFrame ? Result("与凯瑟琳对话") : Result()),
+            new FakeTimeProvider(Now));
+
+        var normal = builder.Build(SyntheticFrame, "episode-test", 1, 0, default, _ => true, _ => false);
+        Assert.False(normal.Quest!.Stale);
+        Assert.Equal("talk", normal.Quest.Type);
+
+        firstFrame = false;
+        var dialogue = builder.Build(SyntheticFrame, "episode-test", 1, 1, default, _ => false, _ => true);
+
+        Assert.True(dialogue.Dialogue.Active);
+        Assert.Equal("talk-ui", dialogue.Dialogue.Reason);
+        Assert.Equal("fallback", dialogue.Status);
+        Assert.Equal("dialogue-carried-over", dialogue.Reason);
+        Assert.True(dialogue.Quest!.Stale);
+        Assert.Equal("凯瑟琳", dialogue.Quest.Target);
+    }
+
+    [Fact]
+    public void DialogueWithoutCachedObjectiveDoesNotInventQuest()
+    {
+        var builder = new ObservationBuilder(new ControlledOcr(_ => Result()), new FakeTimeProvider(Now));
+        var observation = builder.Build(SyntheticFrame, "episode-test", 1, 1, default, _ => false, _ => true);
+
+        Assert.True(observation.Dialogue.Active);
+        Assert.Equal("empty", observation.Status);
+        Assert.Equal("dialogue-hidden", observation.Reason);
+        Assert.Null(observation.Quest);
+    }
+
+    [Fact]
+    public void CarryOverDoesNotLeakAcrossGenerations()
+    {
+        var firstFrame = true;
+        var builder = new ObservationBuilder(new ControlledOcr(_ => firstFrame ? Result("前往蒙德城") : Result()),
+            new FakeTimeProvider(Now));
+
+        builder.Build(SyntheticFrame, "episode-a", 1, 0, default, _ => true, _ => false);
+        firstFrame = false;
+        var nextGeneration = builder.Build(SyntheticFrame, "episode-b", 2, 0, default, _ => false, _ => true);
+
+        Assert.Equal("empty", nextGeneration.Status);
+        Assert.Null(nextGeneration.Quest);
+    }
+
+    [Fact]
+    public void MenuScreenDoesNotParseQuestText()
+    {
+        var ocr = new ControlledOcr(_ => Result("Lv.90", "3 m"));
+        var builder = new ObservationBuilder(ocr, new FakeTimeProvider(Now));
+        var observation = builder.Build(SyntheticFrame, "episode-test", 1, 1, default, _ => false, _ => false);
+
+        Assert.Null(observation.Quest);
+        Assert.Equal("insufficient_evidence", observation.Status);
+        Assert.Equal("non-main-ui", observation.Reason);
+        Assert.Equal(0, ocr.CallCount);
+    }
+
     [Theory]
     [InlineData("收集 3 个苹果|85m|高处", "collect", "收集#个苹果", 85d, "higher")]
     [InlineData("任务标题|解决月台另|边的敌人|已到达任务区域", "combat", "边的敌人", null, null)]
@@ -120,9 +182,11 @@ public sealed class ObservationBuilderTests
 
         public int LastWidth { get; private set; }
         public int LastHeight { get; private set; }
+        public int CallCount { get; private set; }
 
         public OcrResult OcrResult(Mat mat)
         {
+            CallCount++;
             LastWidth = mat.Width;
             LastHeight = mat.Height;
             return _handler(mat);

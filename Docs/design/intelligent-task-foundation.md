@@ -27,10 +27,16 @@ JSON 字段使用 snake_case。顶层包含：
 
 - `schema_version`、`observation_id`、`episode_id`、`generation`、`sequence`、`observed_at_utc`；
 - `status` 与 `reason`，用于区分正常、空 OCR、主界面证据不足和识别异常；
-- `quest`：可空，包含 `raw`、`core`、`normalized`、`full_normalized`、`type`、`target`、`distance_m`、`vertical_relation`；
+- `quest`：可空，包含 `raw`、`core`、`normalized`、`full_normalized`、`type`、`target`、`distance_m`、`vertical_relation`、`stale`；
 - `dialogue`：`active` 为 `true`、`false` 或 `null`，并以 `reason` 解释证据；证据不足不得当成剧情结束；
 - `in_main_ui`：主界面模板证据；
 - `error`：可空的识别错误摘要。
+
+主界面证据使用上游 `Bv.IsInMainUi`（`PaimonMenu` 模板，排除复苏弹窗）；对话界面证据使用上游 `Bv.IsInTalkUi`（`DisabledUiButton` 模板），并以 `StopAutoButton` 作为补充信号，`dialogue.active=true` 时 `reason` 为 `talk-ui`。
+
+任务栏只存在于主世界和对话界面。两者都不是时（背包、地图、菜单等）不执行任务栏 OCR，直接输出 `status=insufficient_evidence`、`reason=non-main-ui`，避免把物品等级、地图标签等界面文字误当成任务目标。
+
+剧情中游戏会隐藏任务栏，因此：本帧 OCR 为空且判定在剧情中时，`quest` 沿用上一次同代次成功观测并置 `stale=true`，`status=fallback`、`reason=dialogue-carried-over`；没有可沿用的任务时为 `status=empty`、`reason=dialogue-hidden`，不得虚构任务。代次变化后沿用缓存失效。
 
 任务类型沿用 QuestWatch 的封闭集合：`navigate`、`talk`、`follow`、`combat`、`collect`、`interact`、`escort`、`unknown`。高低方向只能是 `higher`、`lower` 或 `null`，不能从距离数值猜测。
 
