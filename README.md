@@ -2,7 +2,7 @@
 
 基于 [BetterGI](https://github.com/babalae/better-genshin-impact) 0.67.0 的原神智能任务融合实验。项目保留 BetterGI 的 Windows UI、视觉感知和可靠自动化能力，后续由独立本地决策服务接入模型决策。
 
-当前阶段是**只读基础设施**：智能任务页面可以开始/停止观察，显示任务 OCR 摘要、剧情状态与画面预览，并将结构化 Observation 写入本地 Episode。当前版本不会调用模型、执行技能或发送额外键鼠输入。
+当前阶段是**只读基础设施**：智能任务页面可以开始/停止观察，显示任务 OCR 摘要、剧情状态与画面预览，并将结构化 Observation 写入本地 Episode；页面还可只读回放历史 Episode。当前版本不会调用模型、执行技能或发送额外键鼠输入。
 
 ## 仓库与上游
 
@@ -21,6 +21,8 @@
 - 每轮顺序执行截图、限定 ROI 的 Paddle OCR、任务文本解析和剧情 UI 观测，不重叠轮次。
 - 保留任务原文、归一化文本、目标类型、目标名称、距离、高低方向和剧情状态。
 - 每个 Episode 单独写入 `User/IntelligentTask/Episodes/<episode-id>/events.jsonl`。
+- Episode 支持 `observation`、`skill_result`、`task_result` 和 `human_event` 事件；新增字段均可空，旧记录仍可解析。
+- 智能任务页可读取历史 JSONL 并展示只读时间线；不回放键鼠输入、不请求模型、不执行历史建议。
 - 页面预览使用内存中的 PNG 数据；截图文件记录默认关闭，JSONL 不保存 Base64 图像。
 - 不接入 `TaskRunner`，不修改全局 `InputHub`，不改变既有触发器或技能的生命周期。
 
@@ -45,6 +47,8 @@ dotnet test Test/BetterGenshinImpact.UnitTest/BetterGenshinImpact.UnitTest.cspro
 
 - Episode 可能包含游戏任务文本和事件时间，请在上传或分享前检查内容。
 - 截图帧不落盘；未来若显式启用，只允许写入 Episode 内 `frames/` 相对路径。
+- 技能证据只允许 Episode 内相对路径，不写绝对路径或 Base64；人工事件只保存结构化数据。
+- 回放是只读视图，不执行历史建议，也不修改 Episode 文件。
 - 不提交 `.env`、访问令牌、用户配置、模型权重、缓存、真实日志或隐私截图。
 - 当前只读切片没有模型网络请求。后续本地决策服务默认仅监听回环地址，并需单独披露输入输出和网络权限。
 

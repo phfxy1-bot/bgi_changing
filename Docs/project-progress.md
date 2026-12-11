@@ -17,7 +17,7 @@
 | 阶段 | 目标 | 状态 | 已有证据 | 主要缺口 |
 |---|---|---|---|---|
 | 阶段 0：固定源码基线与回归 | 固定 BGI 版本，建立对照和回归 | 部分完成 | 旧仓库已清理；BGI `0.67.0` 精确基线已导入并核验 tree；远端映射已隔离 | 真实剧情、战斗、路径、传送、前后台输入和停止热键回归未做；Lumine 对照评测未建立 |
-| 阶段 1：只读 UI 与 Episode 数据 | 只读页面、结构化观测、结果数据与回放 | 部分完成 | 智能任务页面、ObservationBuilder、EpisodeRecorder、17 项定向测试已交付 | 完整 SkillResult、TaskResult、人工纠正、技能事件、回放时间线和真实 OCR/WPF 验收未完成 |
+| 阶段 1：只读 UI 与 Episode 数据 | 只读页面、结构化观测、结果数据与回放 | 部分完成 | 智能任务页面、ObservationBuilder、EpisodeRecorder、完整 SkillResult/TaskResult/人工事件协议、只读 Episode 回放、35 项定向测试已交付 | 真实技能执行数据、真实 WPF 回放验收、技能事件接入和人工纠正的真实使用未完成 |
 | 阶段 2：租约与纯规则技能 | TaskRunner 生命周期、IntelligentTaskLease、第一批 C# 技能 | 未开始 | 当前明确未修改 TaskRunner 和全局 InputHub | 租约、技能适配器、取消、超时、松键和顺序执行均待实现 |
 | 阶段 3：技能决策服务与观察模式 | DecisionClient、SkillDecision、独立 decoder/session | 未开始 | 当前无模型网络请求 | 决策客户端、协议校验、会话隔离和只记录建议模式待实现 |
 | 阶段 4：受控闭环 | 校验并执行低风险模型建议 | 未开始 | 当前无技能执行入口 | 代次、过期、参数、UI、租约校验及固定任务集对比待实现 |
@@ -31,9 +31,10 @@
 | 仓库基线 | 已完成 | `873670ee` 清理旧文件、`c26cda8c` 导入基线、`aee9d2e4` 添加只读功能 | GitHub main 与本地一致；旧历史可恢复；LICENSE 未变 |
 | 智能任务 UI | 已完成（待人工验收） | 开始/停止观察、OCR 摘要、剧情状态、内存预览、Episode 路径 | 不含模型控制或技能执行按钮 |
 | Observation | 已完成（待真实 OCR 验收） | 1Hz 顺序截图、限定 ROI OCR、QuestWatch 任务语义、主界面和剧情证据、UTC/代次/序号 | 证据不足时剧情状态为 `null`；每轮释放图像资源 |
-| EpisodeRecorder | 已完成 | 独立 `events.jsonl`、snake_case、串行追加、Flush、完整行写入、释放后拒绝 | 当前只实际产生 Observation 事件 |
-| SkillResult | 仅协议基础 | 状态限定为 `succeeded/failed/cancelled/timeout` | 缺开始/结束时间、前后观测、证据和人工纠正；无真实技能结果 |
-| 测试 | 已完成 | 主程序 x64 Debug 构建通过；17 项定向测试通过 | 单元测试不替代真实 WPF、游戏 OCR 和键鼠安全验收 |
+| EpisodeRecorder | 已完成 | 独立 `events.jsonl`、snake_case、串行追加、Flush、完整行写入、释放后拒绝；支持 observation、skill_result、task_result、human_event | 当前只实际产生 Observation 事件 |
+| SkillResult / TaskResult / HumanEvent | 协议已完成 | 结构化 reason、UTC 起止时间、前后观测、证据相对路径、人工纠正；任务结果与人工事件采用封闭状态集 | 尚无真实技能执行数据 |
+| 只读 Episode 回放 | 已完成 | 页面列出 Episode、读取 JSONL 时间线、跳过损坏行、未知事件类型不崩溃 | 不回放输入、不请求模型、不执行历史建议 |
+| 测试 | 已完成 | 主程序 x64 Debug 构建通过；35 项定向测试通过 | 单元测试不替代真实 WPF、游戏 OCR 和键鼠安全验收 |
 | 输入安全边界 | 已遵守当前切片约束 | 未接入 TaskRunner，未修改全局 InputHub、触发器或技能 | 当前服务不启动/停止游戏运行环境，不发送额外输入 |
 
 详细协议见 [智能任务只读基础](design/intelligent-task-foundation.md)。
@@ -105,4 +106,4 @@
 
 ## 5. 下一次开发建议
 
-下一次开发优先处理 **P0 的真实只读验收**。若验收通过，随后实现 **P1 的完整 SkillResult、TaskResult、人工事件和只读 Episode 时间线**。完成这两项后，再进入 TaskRunner 与 IntelligentTaskLease，不直接跳到模型或训练阶段。
+下一次开发优先对 P1 的只读回放与协议扩展做真实 WPF 验收，再进入 **P2 的 TaskRunner 生命周期与 IntelligentTaskLease**。技能结果与人工事件目前只有协议和测试数据，需在真实技能接入后补齐样本，不直接跳到模型或训练阶段。

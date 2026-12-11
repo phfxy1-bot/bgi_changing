@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text.Json.Serialization;
 
 namespace BetterGenshinImpact.GameTask.IntelligentTask.Model;
@@ -38,6 +39,18 @@ public sealed class QuestObservation
     /// 本帧任务栏被隐藏（如剧情中），内容沿用上一次成功观测
     /// </summary>
     public bool Stale { get; init; }
+
+    /// <summary>
+    /// 可空地图上下文；无法确认时不猜测。
+    /// </summary>
+    public string? MapId { get; init; }
+
+    /// <summary>
+    /// 可空技能上下文；当前只读切片不产生该字段。
+    /// </summary>
+    public IReadOnlyList<string>? AvailableSkills { get; init; }
+
+    public string? LastSkillResultId { get; init; }
 }
 
 public sealed class DialogueObservation

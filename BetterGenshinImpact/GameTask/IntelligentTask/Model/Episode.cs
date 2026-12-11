@@ -12,4 +12,6 @@ public sealed class Episode
     public string EventType { get; init; } = string.Empty;
     public Observation? Observation { get; init; }
     public SkillResult? SkillResult { get; init; }
+    public TaskResult? TaskResult { get; init; }
+    public HumanEvent? HumanEvent { get; init; }
 }

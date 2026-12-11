@@ -5,7 +5,7 @@
 - BetterGI tag：`0.67.0`
 - BetterGI commit：`6c222e1f1d0b8a6c7a1321cebee6fc626920c932`
 - 构建目标：`net10.0-windows10.0.22621.0`，x64，.NET 10 SDK
-- 当前交付：智能任务只读 UI、Observation、Episode JSONL 和单元测试。
+- 当前交付：智能任务只读 UI、Observation、Episode JSONL、只读 Episode 回放和单元测试。
 
 当前切片不实现模型动作、技能接管、训练、Lumine Client/Server 迁移或 `IntelligentTaskLease`，也不修改 `TaskRunner`、全局 `InputHub`、既有触发器和技能。
 
@@ -55,11 +55,31 @@ User/IntelligentTask/Episodes/<episode-id>/
 
 - 公共字段：`schema_version`、`event_id`、`episode_id`、`sequence`、`occurred_at_utc`、`event_type`；
 - `event_type=observation` 时携带 `observation`；
-- `event_type=skill_result` 时携带 `skill_result`，预留给后续技能适配层。
+- `event_type=skill_result` 时携带 `skill_result`；
+- `event_type=task_result` 时携带 `task_result`；
+- `event_type=human_event` 时携带 `human_event`。
 
-`SkillResult.status` 仅允许 `succeeded`、`failed`、`cancelled`、`timeout`。当前切片只产生 Observation，不伪造技能执行结果。
+`SkillResult.status` 仅允许 `succeeded`、`failed`、`cancelled`、`timeout`。技能结果可附带结构化字段：
+
+- `reason_code`：机器可读原因代码，与自由文本 `reason` 并存；
+- `started_at_utc`、`ended_at_utc`：UTC 时间；
+- `previous_observation_id`、`next_observation_id`：结果前后的观测引用；
+- `evidence_path`：Episode 内相对路径，例如 `evidence/skill-0001.json`，禁止绝对路径、`..` 和 Base64；
+- `human_correction`：`corrected_status`、`corrected_at_utc`、`note`。
+
+`TaskResult` 记录一次任务运行的汇总：`task_id`、`status`（`succeeded`、`failed`、`cancelled`、`timeout`、`handover`）、`reason_code`、`reason`、起止时间、`skill_result_ids` 和 `final_observation_id`。
+
+`HumanEvent` 记录人工修正、接管、恢复和停止：`kind`（`correction`、`takeover`、`resume`、`stop`）、`occurred_at_utc`、`observation_id`、`skill_result_id`、`corrected_value` 和 `reason`。人工事件只保存结构化数据，不保存截图、用户名或本机路径。
+
+所有新增字段均可空，旧 `events.jsonl` 仍可解析；未知字段忽略，未知 `event_type` 不导致解析失败。
+
+当前切片只实际产生 Observation，不伪造技能或任务结果。
 
 `EpisodeRecorder` 使用 `System.Text.Json`、单一 `StreamWriter` 和 `SemaphoreSlim` 串行追加并 Flush。没有无界队列。写入一旦开始便完整结束当前行；释放后拒绝新事件。停止顺序为：取消并退出观察循环，再释放 Recorder。
+
+## 只读 Episode 回放
+
+智能任务页列出 `User/IntelligentTask/Episodes` 下的目录，读取所选 Episode 的 `events.jsonl` 并在页面时间线中展示 Observation、SkillResult、TaskResult 和人工事件。回放只读取 JSONL：不回放键鼠输入、不请求模型、不执行历史建议、不修改 Episode 文件；损坏行跳过并显示跳过数量，未知 `event_type` 保留原始字段。
 
 ## 线程、取消和资源
 

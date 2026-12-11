@@ -1,10 +1,14 @@
 using System;
+using System.Collections.ObjectModel;
+using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using BetterGenshinImpact.Core.Config;
 using BetterGenshinImpact.GameTask.IntelligentTask;
 using BetterGenshinImpact.GameTask.IntelligentTask.Model;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -37,6 +41,17 @@ public partial class IntelligentTaskPageViewModel : ViewModel
     [ObservableProperty]
     private ImageSource? _previewImage;
 
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(LoadReplayCommand))]
+    private string? _selectedEpisode;
+
+    [ObservableProperty]
+    private string _replayStatus = "选择 Episode 查看只读回放";
+
+    public ObservableCollection<string> Episodes { get; } = [];
+
+    public ObservableCollection<string> ReplayLines { get; } = [];
+
     public IntelligentTaskPageViewModel(IntelligentTaskService service)
     {
         _service = service;
@@ -44,6 +59,7 @@ public partial class IntelligentTaskPageViewModel : ViewModel
         _service.ObservationReady += OnObservationReady;
         _service.StatusChanged += OnStatusChanged;
         IsObserving = service.IsRunning;
+        RefreshEpisodes();
     }
 
     [RelayCommand(CanExecute = nameof(CanStart))]
@@ -54,6 +70,7 @@ public partial class IntelligentTaskPageViewModel : ViewModel
             await _service.StartAsync();
             IsObserving = true;
             EpisodePath = _service.CurrentEpisodeFile;
+            RefreshEpisodes();
         }
         catch (Exception exception)
         {
@@ -70,6 +87,95 @@ public partial class IntelligentTaskPageViewModel : ViewModel
 
     private bool CanStart() => !IsObserving;
     private bool CanStop() => IsObserving;
+
+    private static string EpisodesRoot => Global.Absolute(@"User\IntelligentTask\Episodes");
+
+    [RelayCommand]
+    private void RefreshEpisodes()
+    {
+        Episodes.Clear();
+        try
+        {
+            var root = EpisodesRoot;
+            if (Directory.Exists(root))
+            {
+                var names = Directory.EnumerateDirectories(root)
+                    .Select(Path.GetFileName)
+                    .Where(name => !string.IsNullOrEmpty(name))
+                    .OrderByDescending(name => name, StringComparer.Ordinal)
+                    .ToArray();
+                foreach (var name in names)
+                {
+                    Episodes.Add(name!);
+                }
+            }
+
+            ReplayStatus = Episodes.Count == 0 ? "尚未发现 Episode" : $"共 {Episodes.Count} 个 Episode";
+        }
+        catch (Exception exception)
+        {
+            ReplayStatus = "读取 Episode 列表失败：" + exception.Message;
+        }
+    }
+
+    private bool CanLoadReplay() => !string.IsNullOrWhiteSpace(SelectedEpisode);
+
+    [RelayCommand(CanExecute = nameof(CanLoadReplay))]
+    private void LoadReplay()
+    {
+        ReplayLines.Clear();
+        if (SelectedEpisode is not { Length: > 0 } episode || Path.GetFileName(episode) != episode)
+        {
+            ReplayStatus = "请选择有效的 Episode";
+            return;
+        }
+
+        try
+        {
+            var result = EpisodeReplay.Read(Path.Combine(EpisodesRoot, episode, "events.jsonl"));
+            foreach (var item in result.Events)
+            {
+                ReplayLines.Add(FormatEpisodeEvent(item));
+            }
+
+            var skipped = result.SkippedLines > 0 ? $"，跳过 {result.SkippedLines} 行损坏记录" : string.Empty;
+            ReplayStatus = $"共 {result.Events.Count} 条事件{skipped} · 只读回放，不执行历史建议";
+        }
+        catch (Exception exception)
+        {
+            ReplayStatus = "读取回放失败：" + exception.Message;
+        }
+    }
+
+    private static string FormatEpisodeEvent(Episode episode)
+    {
+        var time = episode.OccurredAtUtc.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+        var header = $"#{episode.Sequence} · {time} UTC · {episode.EventType}";
+        return episode.EventType switch
+        {
+            "observation" when episode.Observation is { } observation =>
+                $"{header}\n  {observation.Status} / {observation.Reason} · 任务：{FormatReplayQuest(observation)}",
+            "skill_result" when episode.SkillResult is { } skill =>
+                $"{header}\n  技能结果：{skill.Status}{FormatDetail(skill.Reason)}",
+            "task_result" when episode.TaskResult is { } task =>
+                $"{header}\n  任务结果：{task.Status}{FormatDetail(task.Reason)}",
+            "human_event" when episode.HumanEvent is { } human =>
+                $"{header}\n  人工事件：{human.Kind}{FormatDetail(human.Reason)}",
+            _ => $"{header}\n  （未知事件类型，仅保留原始字段）"
+        };
+    }
+
+    private static string FormatReplayQuest(Observation observation)
+    {
+        if (observation.Quest is not { } quest)
+        {
+            return observation.Error ?? "无";
+        }
+
+        return quest.Stale ? $"{quest.Raw}（沿用）" : quest.Raw;
+    }
+
+    private static string FormatDetail(string? value) => string.IsNullOrWhiteSpace(value) ? string.Empty : $" · {value}";
 
     private void OnObservationReady(Observation observation)
     {

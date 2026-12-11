@@ -51,16 +51,11 @@ public sealed class EpisodeRecorder : IAsyncDisposable
     public async Task<Episode> AppendObservationAsync(Observation observation, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(observation);
-        ValidateFramePath(observation.FramePath);
-        ThrowIfDisposed();
-        await _writeGate.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
+        ValidateRelativePath(observation.FramePath, nameof(observation));
+        return await AppendEventAsync(sequence =>
         {
-            ThrowIfDisposed();
-            cancellationToken.ThrowIfCancellationRequested();
-            var sequence = ++_sequence;
             observation.Sequence = sequence;
-            var episode = new Episode
+            return new Episode
             {
                 EpisodeId = EpisodeId,
                 Sequence = sequence,
@@ -68,6 +63,60 @@ public sealed class EpisodeRecorder : IAsyncDisposable
                 EventType = "observation",
                 Observation = observation
             };
+        }, cancellationToken).ConfigureAwait(false);
+    }
+
+    public Task<Episode> AppendSkillResultAsync(SkillResult skillResult, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(skillResult);
+        ValidateRelativePath(skillResult.EvidencePath, nameof(skillResult));
+        return AppendEventAsync(sequence => new Episode
+        {
+            EpisodeId = EpisodeId,
+            Sequence = sequence,
+            OccurredAtUtc = _timeProvider.GetUtcNow().ToUniversalTime(),
+            EventType = "skill_result",
+            SkillResult = skillResult
+        }, cancellationToken);
+    }
+
+    public Task<Episode> AppendTaskResultAsync(TaskResult taskResult, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(taskResult);
+        return AppendEventAsync(sequence => new Episode
+        {
+            EpisodeId = EpisodeId,
+            Sequence = sequence,
+            OccurredAtUtc = _timeProvider.GetUtcNow().ToUniversalTime(),
+            EventType = "task_result",
+            TaskResult = taskResult
+        }, cancellationToken);
+    }
+
+    public Task<Episode> AppendHumanEventAsync(HumanEvent humanEvent, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(humanEvent);
+        return AppendEventAsync(sequence => new Episode
+        {
+            EpisodeId = EpisodeId,
+            Sequence = sequence,
+            OccurredAtUtc = _timeProvider.GetUtcNow().ToUniversalTime(),
+            EventType = "human_event",
+            HumanEvent = humanEvent
+        }, cancellationToken);
+    }
+
+    private async Task<Episode> AppendEventAsync(Func<long, Episode> factory,
+        CancellationToken cancellationToken)
+    {
+        ThrowIfDisposed();
+        await _writeGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            ThrowIfDisposed();
+            cancellationToken.ThrowIfCancellationRequested();
+            var sequence = ++_sequence;
+            var episode = factory(sequence);
             var json = JsonSerializer.Serialize(episode, JsonOptions);
             // 写入和 Flush 开始后不可取消，保证每行都是完整 JSON。
             await _writer.WriteLineAsync(json).ConfigureAwait(false);
@@ -80,16 +129,16 @@ public sealed class EpisodeRecorder : IAsyncDisposable
         }
     }
 
-    private static void ValidateFramePath(string? framePath)
+    private static void ValidateRelativePath(string? path, string parameterName)
     {
-        if (framePath is null)
+        if (path is null)
         {
             return;
         }
 
-        if (Path.IsPathRooted(framePath) || framePath.Split('/', '\\').Contains("..", StringComparer.Ordinal))
+        if (Path.IsPathRooted(path) || path.Split('/', '\\').Contains("..", StringComparer.Ordinal))
         {
-            throw new ArgumentException("帧路径必须是 Episode 内的相对路径", nameof(framePath));
+            throw new ArgumentException("证据路径必须是 Episode 内的相对路径", parameterName);
         }
     }
 

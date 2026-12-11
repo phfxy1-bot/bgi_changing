@@ -61,32 +61,87 @@
         </Border>
 
         <Grid Grid.Row="2">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="2*" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <Border Grid.Column="0"
-                    Margin="0,0,12,0"
-                    Padding="8"
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0"
+                        Margin="0,0,12,0"
+                        Padding="8"
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource CardBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="{DynamicResource ControlCornerRadius}">
+                    <Image Source="{Binding PreviewImage, Mode=OneWay}" Stretch="Uniform" />
+                </Border>
+                <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <ui:TextBlock FontTypography="BodyStrong" Text="任务目标" />
+                        <ui:TextBlock Margin="0,6,0,16" Text="{Binding QuestText, Mode=OneWay}" TextWrapping="Wrap" />
+                        <ui:TextBlock FontTypography="BodyStrong" Text="剧情状态" />
+                        <ui:TextBlock Margin="0,6,0,16" Text="{Binding DialogueText, Mode=OneWay}" TextWrapping="Wrap" />
+                        <ui:TextBlock FontTypography="BodyStrong" Text="Episode 文件" />
+                        <ui:TextBlock Margin="0,6,0,0"
+                                      Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
+                                      Text="{Binding EpisodePath, Mode=OneWay}"
+                                      TextWrapping="Wrap" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+
+            <Border Grid.Row="1"
+                    Margin="0,12,0,0"
+                    Padding="12"
                     Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                     BorderBrush="{DynamicResource CardBorderBrush}"
                     BorderThickness="1"
                     CornerRadius="{DynamicResource ControlCornerRadius}">
-                <Image Source="{Binding PreviewImage, Mode=OneWay}" Stretch="Uniform" />
-            </Border>
-            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
-                <StackPanel>
-                    <ui:TextBlock FontTypography="BodyStrong" Text="任务目标" />
-                    <ui:TextBlock Margin="0,6,0,16" Text="{Binding QuestText, Mode=OneWay}" TextWrapping="Wrap" />
-                    <ui:TextBlock FontTypography="BodyStrong" Text="剧情状态" />
-                    <ui:TextBlock Margin="0,6,0,16" Text="{Binding DialogueText, Mode=OneWay}" TextWrapping="Wrap" />
-                    <ui:TextBlock FontTypography="BodyStrong" Text="Episode 文件" />
-                    <ui:TextBlock Margin="0,6,0,0"
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="160" />
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ui:TextBlock VerticalAlignment="Center" FontTypography="BodyStrong" Text="Episode 回放" />
+                        <ComboBox Grid.Column="1"
+                                  Margin="12,0,12,0"
+                                  VerticalAlignment="Center"
+                                  ItemsSource="{Binding Episodes}"
+                                  SelectedItem="{Binding SelectedEpisode, Mode=TwoWay}" />
+                        <StackPanel Grid.Column="2" Orientation="Horizontal">
+                            <ui:Button Margin="0,0,8,0"
+                                       Command="{Binding RefreshEpisodesCommand}"
+                                       Content="刷新列表"
+                                       Icon="{ui:SymbolIcon ArrowSync24}" />
+                            <ui:Button Command="{Binding LoadReplayCommand}"
+                                       Content="读取回放"
+                                       Icon="{ui:SymbolIcon PlayCircle24}" />
+                        </StackPanel>
+                    </Grid>
+                    <ui:TextBlock Grid.Row="1"
+                                  Margin="0,8,0,0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{Binding EpisodePath, Mode=OneWay}"
+                                  Text="{Binding ReplayStatus, Mode=OneWay}"
                                   TextWrapping="Wrap" />
-                </StackPanel>
-            </ScrollViewer>
+                    <ListBox Grid.Row="2"
+                             Margin="0,8,0,0"
+                             FontFamily="Consolas"
+                             ItemsSource="{Binding ReplayLines}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                             VirtualizingPanel.IsVirtualizing="True" />
+                </Grid>
+            </Border>
         </Grid>
     </Grid>
 </UserControl>
