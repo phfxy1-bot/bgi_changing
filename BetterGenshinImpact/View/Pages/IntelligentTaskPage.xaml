@@ -17,6 +17,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
@@ -24,7 +25,7 @@
             <ui:TextBlock FontTypography="BodyStrong" Text="智能任务" />
             <ui:TextBlock Margin="0,4,0,0"
                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                          Text="只读记录任务 OCR、剧情界面证据和内存画面预览。请先在“启动”页启动游戏截图。"
+                          Text="默认只读记录任务 OCR、剧情界面证据和内存画面预览；“执行一次自动对话”需人工点击并会发送键鼠输入。请先在“启动”页启动游戏截图。"
                           TextWrapping="Wrap" />
         </StackPanel>
 
@@ -44,7 +45,7 @@
                     <ui:TextBlock Text="{Binding StatusText, Mode=OneWay}" TextWrapping="Wrap" />
                     <ui:TextBlock Margin="0,4,0,0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="采样频率 1 Hz；不调用模型，不执行技能，不接管输入。"
+                                  Text="采样频率 1 Hz；观察不调用模型、不发送键鼠输入，也不接管输入。"
                                   TextWrapping="Wrap" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Margin="16,0,0,0" Orientation="Horizontal">
@@ -60,7 +61,38 @@
             </Grid>
         </Border>
 
-        <Grid Grid.Row="2">
+        <Border Grid.Row="2"
+                Margin="0,0,0,12"
+                Padding="16,12"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource ControlCornerRadius}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <ui:TextBlock Text="{Binding DialogueStatusText, Mode=OneWay}" TextWrapping="Wrap" />
+                    <ui:TextBlock Margin="0,4,0,0"
+                                  Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
+                                  Text="仅人工点击触发一次，不接模型、不自动触发。会复用现有自动剧情点击并发送键鼠输入，仅限对话界面使用。"
+                                  TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="16,0,0,0" Orientation="Horizontal">
+                    <ui:Button Margin="0,0,8,0"
+                               Command="{Binding RunAutoDialogueCommand}"
+                               Content="执行一次自动对话"
+                               Icon="{ui:SymbolIcon Chat24}" />
+                    <ui:Button Command="{Binding StopAutoDialogueCommand}"
+                               Content="停止对话"
+                               Icon="{ui:SymbolIcon Stop24}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="3">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />

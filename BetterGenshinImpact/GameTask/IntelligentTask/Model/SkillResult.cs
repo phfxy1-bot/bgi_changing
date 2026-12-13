@@ -12,6 +12,10 @@ public sealed class SkillResult
 
     private string _status = string.Empty;
 
+    public string SkillResultId { get; init; } = Guid.NewGuid().ToString("N");
+
+    public string SkillName { get; init; } = string.Empty;
+
     public string Status
     {
         get => _status;

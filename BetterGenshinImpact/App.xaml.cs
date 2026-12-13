@@ -291,7 +291,10 @@ public partial class App : Application
                 services.AddView<KeyMacroPage, KeyMacroPageViewModel>();
                 services.AddView<CommonSettingsPage, CommonSettingsPageViewModel>();
                 services.AddView<TaskSettingsPage, TaskSettingsPageViewModel>();
+                services.AddSingleton<TaskRunner>();
                 services.AddSingleton<ObservationBuilder>();
+                services.AddSingleton<BetterGenshinImpact.GameTask.IntelligentTask.Skills.WaitObserveSkill>();
+                services.AddSingleton<BetterGenshinImpact.GameTask.IntelligentTask.Skills.AutoDialogueSkill>();
                 services.AddSingleton<IntelligentTaskService>();
                 services.AddView<IntelligentTaskPage, IntelligentTaskPageViewModel>();
                 services.AddView<HotKeyPage, HotKeyPageViewModel>();

@@ -2,7 +2,7 @@
 
 基于 [BetterGI](https://github.com/babalae/better-genshin-impact) 0.67.0 的原神智能任务融合实验。项目保留 BetterGI 的 Windows UI、视觉感知和可靠自动化能力，后续由独立本地决策服务接入模型决策。
 
-当前阶段是**只读基础设施**：智能任务页面可以开始/停止观察，显示任务 OCR 摘要、剧情状态与画面预览，并将结构化 Observation 写入本地 Episode；页面还可只读回放历史 Episode。当前版本不会调用模型、执行技能或发送额外键鼠输入。
+当前工作树处于 **P2 部分完成阶段，相关实现尚未提交**：智能任务观察已接入 `TaskRunner` 和 `IntelligentTaskLease`，默认循环执行 `wait_observe` 并记录 Observation 与 SkillResult；`auto_dialogue` 已提供显式调用入口，但尚无 UI 或模型自动调用它。默认观察不发送额外键鼠输入；显式执行 `auto_dialogue` 时会复用自动剧情能力发送输入。当前仍没有模型网络请求，`teleport`、`follow_path`、`auto_combat`、`interact` 尚未实现，P2 也尚未完成真机验收。
 
 ## 仓库与上游
 
@@ -17,14 +17,18 @@
 
 ## 当前能力
 
-- 复用 BetterGI 已启动的 `GameRuntimeService.Current`，不会自行启动或停止截图器。
-- 每轮顺序执行截图、限定 ROI 的 Paddle OCR、任务文本解析和剧情 UI 观测，不重叠轮次。
+- 复用 BetterGI 已启动的 `GameRuntimeService.Current`，不会由智能任务服务自行启动或停止截图器。
+- `IntelligentTaskService` 通过 `TaskRunner.RunCurrentWithResultAsync` 在后台运行，复用独立任务锁、停止按钮、全局停止热键和 `RuntimeStopped` 取消来源。
+- 每次开始观察创建独立 Episode 和有效期 24 小时的 `IntelligentTaskLease`；同一 lease 下技能通过执行门串行运行。
+- 停止时先调用 lease 的 `CancelInFlight`，再取消 `TaskRunner` 本轮任务并等待在途技能与任务模式收尾，最后释放 EpisodeRecorder。
+- 默认每轮执行一次 `wait_observe`：顺序截图、限定 ROI 的 Paddle OCR、任务文本解析和剧情 UI 观测，10 秒超时，不发送输入；每轮写入 `observation` 和 `skill_result`。
+- `auto_dialogue` 仅在显式传入 `GameRuntime` 与 lease 后执行，每 200ms 复用 `AutoSkipTrigger`；取消、超时、对话结束和异常均返回结构化 SkillResult，并在 `finally` 中执行 `OnDisabled` 与 `InputHub.ReleaseAll`。同一实例重入会被拒绝。
 - 保留任务原文、归一化文本、目标类型、目标名称、距离、高低方向和剧情状态。
 - 每个 Episode 单独写入 `User/IntelligentTask/Episodes/<episode-id>/events.jsonl`。
-- Episode 支持 `observation`、`skill_result`、`task_result` 和 `human_event` 事件；新增字段均可空，旧记录仍可解析。
+- Episode 支持 `observation`、`skill_result`、`task_result` 和 `human_event` 事件；SkillResult 包含 `skill_result_id`、`skill_name` 等字段，新增字段保持旧记录可解析。
 - 智能任务页可读取历史 JSONL 并展示只读时间线；不回放键鼠输入、不请求模型、不执行历史建议。
 - 页面预览使用内存中的 PNG 数据；截图文件记录默认关闭，JSONL 不保存 Base64 图像。
-- 不接入 `TaskRunner`，不修改全局 `InputHub`，不改变既有触发器或技能的生命周期。
+- 不另建并行键鼠控制循环，不修改全局 `InputHub` 的既有仲裁行为。
 
 详细协议和所有权约束见 [智能任务基础设计](Docs/design/intelligent-task-foundation.md)。
 
@@ -41,7 +45,7 @@ dotnet build BetterGenshinImpact/BetterGenshinImpact.csproj -c Debug -p:Platform
 dotnet test Test/BetterGenshinImpact.UnitTest/BetterGenshinImpact.UnitTest.csproj -c Debug -p:Platform=x64 --filter "FullyQualifiedName~IntelligentTask"
 ```
 
-实际 WPF 页面观感、真实游戏截图和 OCR 质量仍需人工验收；单元测试不能替代这些验证。
+当前未提交 P2 工作树的主程序 x64 Debug 构建通过，IntelligentTask 定向测试 60/60 通过，评审发现的 blocker/major 问题已修复。实际 WPF 页面、真实游戏 OCR、自动剧情输入及停止收尾仍需真机验收；单元测试不能替代这些验证。
 
 ## 数据与安全边界
 
@@ -49,8 +53,9 @@ dotnet test Test/BetterGenshinImpact.UnitTest/BetterGenshinImpact.UnitTest.cspro
 - 截图帧不落盘；未来若显式启用，只允许写入 Episode 内 `frames/` 相对路径。
 - 技能证据只允许 Episode 内相对路径，不写绝对路径或 Base64；人工事件只保存结构化数据。
 - 回放是只读视图，不执行历史建议，也不修改 Episode 文件。
+- 默认观察不发送额外键鼠输入；`auto_dialogue` 显式调用时会发送自动剧情输入，停止采用协作式取消并等待在途收尾。
 - 不提交 `.env`、访问令牌、用户配置、模型权重、缓存、真实日志或隐私截图。
-- 当前只读切片没有模型网络请求。后续本地决策服务默认仅监听回环地址，并需单独披露输入输出和网络权限。
+- 当前实现没有模型网络请求。后续本地决策服务默认仅监听回环地址，并需单独披露输入输出和网络权限。
 
 ## 开源与社区
 
@@ -60,4 +65,4 @@ dotnet test Test/BetterGenshinImpact.UnitTest/BetterGenshinImpact.UnitTest.cspro
 
 ## 使用
 
-先从 BetterGI“启动”页正常启动游戏截图，再打开“智能任务”页并选择“开始观察”。停止观察只会结束本页的记录循环，不会停止游戏截图，也不会释放或接管既有自动化输入。
+先从 BetterGI“启动”页正常启动游戏截图，再打开“智能任务”页并选择“开始观察”。观察作为独立任务在后台运行；页面停止、全局停止按钮/热键或运行环境停止会触发协作式取消，并等待在途技能与 TaskRunner 收尾，不停止游戏截图。页面的“执行一次自动对话”按钮会显式触发 `auto_dialogue`，创建独立 Episode 并发送自动剧情键鼠输入；没有模型自动调度，观察与自动对话不能同时运行。

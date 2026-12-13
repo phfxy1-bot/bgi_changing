@@ -24,10 +24,20 @@ public partial class IntelligentTaskPageViewModel : ViewModel
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(StartCommand))]
     [NotifyCanExecuteChangedFor(nameof(StopCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RunAutoDialogueCommand))]
     private bool _isObserving;
 
     [ObservableProperty]
-    private string _statusText = "只读观察不会执行技能或发送额外键鼠输入";
+    [NotifyCanExecuteChangedFor(nameof(StartCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RunAutoDialogueCommand))]
+    [NotifyCanExecuteChangedFor(nameof(StopAutoDialogueCommand))]
+    private bool _isDialogueRunning;
+
+    [ObservableProperty]
+    private string _statusText = "观察只读，不发送键鼠输入；自动对话需人工点击";
+
+    [ObservableProperty]
+    private string _dialogueStatusText = "未执行自动对话";
 
     [ObservableProperty]
     private string _questText = "尚未观测";
@@ -85,8 +95,48 @@ public partial class IntelligentTaskPageViewModel : ViewModel
         IsObserving = false;
     }
 
-    private bool CanStart() => !IsObserving;
+    private bool CanStart() => !IsObserving && !IsDialogueRunning;
     private bool CanStop() => IsObserving;
+
+    [RelayCommand(CanExecute = nameof(CanRunAutoDialogue))]
+    private async Task RunAutoDialogueAsync()
+    {
+        IsDialogueRunning = true;
+        try
+        {
+            var result = await _service.RunAutoDialogueAsync();
+            DialogueStatusText = result is null
+                ? "自动对话未返回结果"
+                : $"自动对话：{result.Status} / {result.ReasonCode}";
+        }
+        catch (Exception exception)
+        {
+            DialogueStatusText = exception.Message;
+        }
+        finally
+        {
+            IsDialogueRunning = false;
+            RefreshEpisodes();
+        }
+    }
+
+    private bool CanRunAutoDialogue() => !IsObserving && !IsDialogueRunning;
+
+    [RelayCommand(CanExecute = nameof(CanStopAutoDialogue))]
+    private async Task StopAutoDialogueAsync()
+    {
+        try
+        {
+            await _service.StopAutoDialogueAsync();
+            DialogueStatusText = "已请求停止自动对话";
+        }
+        catch (Exception exception)
+        {
+            DialogueStatusText = exception.Message;
+        }
+    }
+
+    private bool CanStopAutoDialogue() => IsDialogueRunning;
 
     private static string EpisodesRoot => Global.Absolute(@"User\IntelligentTask\Episodes");
 
