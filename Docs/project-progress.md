@@ -1,9 +1,9 @@
 # BGI 与 Lumine 融合项目进度表
 
-> 更新日期：2026-12-11
-> 当前代码快照：`5f04c97b`（P2 当前实现尚未提交，不包含在该快照中）
+> 更新日期：2026-12-13
+> 当前代码快照：`7fdedbf6`（P2 生命周期与纯规则技能已提交）
 > 源码基线：BetterGI `0.67.0`，上游 commit `6c222e1f1d0b8a6c7a1321cebee6fc626920c932`
-> 当前定位：P2 部分代码已完成，`wait_observe` 与 `auto_dialogue` 已具备结构化结果和人工触发入口；真机验收及其余技能仍未完成。
+> 当前定位：P2 生命周期、租约、`wait_observe` 与 `auto_dialogue` 已提交并通过真机验收；剩余技能与 P3 决策服务未开始。
 
 ## 状态说明
 
@@ -18,28 +18,28 @@
 |---|---|---|---|---|
 | 阶段 0：固定源码基线与回归 | 固定 BGI 版本，建立对照和回归 | 部分完成 | 旧仓库已清理；BGI `0.67.0` 精确基线已导入并核验 tree；远端映射已隔离 | 真实剧情、战斗、路径、传送、前后台输入和停止热键回归未做；Lumine 对照评测未建立 |
 | 阶段 1：只读 UI 与 Episode 数据 | 只读页面、结构化观测、结果数据与回放 | 部分完成 | 智能任务页面、ObservationBuilder、EpisodeRecorder、SkillResult/TaskResult/人工事件协议、只读 Episode 回放已交付；当前定向测试共 60 项 | 真实 WPF 回放和 OCR 验收、人工纠正的真实使用未完成；真实技能数据目前仅覆盖新接入的有限路径 |
-| 阶段 2：租约与纯规则技能 | TaskRunner 生命周期、IntelligentTaskLease、第一批 C# 技能 | 部分完成 | 未提交工作树已接入 `RunCurrentWithResultAsync`、24h lease、同 lease 串行与停止收尾；`wait_observe`、`auto_dialogue` 已实现，并有“执行一次自动对话”人工入口；x64 Debug 构建和 60/60 定向测试通过，评审 blocker/major 已修复 | P2 尚未真机验收；`teleport`、`follow_path`、`auto_combat`、`interact` 未实现；自动剧情无模型调度入口 |
+| 阶段 2：租约与纯规则技能 | TaskRunner 生命周期、IntelligentTaskLease、第一批 C# 技能 | 部分完成 | 已提交 `7fdedbf6`：`RunCurrentWithResultAsync`、24h lease、同 lease 串行与停止收尾；`wait_observe`、`auto_dialogue` 及“执行一次自动对话”人工入口；x64 Debug 构建和 60/60 定向测试通过，真机验收通过 | `teleport`、`follow_path`、`auto_combat`、`interact` 未实现；自动剧情无模型调度入口 |
 | 阶段 3：技能决策服务与观察模式 | DecisionClient、SkillDecision、独立 decoder/session | 未开始 | 当前无模型网络请求 | 决策客户端、协议校验、会话隔离和只记录建议模式待实现 |
 | 阶段 4：受控闭环 | 校验并执行低风险模型建议 | 未开始 | 当前无模型建议执行入口；`auto_dialogue` 仅能由代码显式调用 | 代次、过期、参数、UI、租约校验及固定任务集对比待实现 |
 | 阶段 5：小模型与硬件优化 | UI 分类器、技能路由器、紧凑 VLM 和量化 | 未开始 | 当前仅保留数据协议基础 | 数据集、训练工程、离线评测、影子运行、导出和硬件基准均待新建 |
-| 开源与社区 | 自有仓库、许可证、文档和社区门禁 | 部分完成 | GPL-3.0 保留；README、设计文档、仓库 Skill、三次普通推送已完成 | P2 尚未提交；第三方资产清单、文档人工校对、可复现安装验证和社区 Issue/PR 未完成 |
+| 开源与社区 | 自有仓库、许可证、文档和社区门禁 | 部分完成 | GPL-3.0 保留；README、设计文档、仓库 Skill、四次普通推送已完成；P2 已提交并通过真机验收 | 第三方资产清单、文档人工校对、可复现安装验证和社区 Issue/PR 未完成 |
 
 ## 2. 已交付能力明细
 
 | 模块 | 状态 | 已完成内容 | 验证或边界 |
 |---|---|---|---|
-| 仓库基线 | 已完成 | `873670ee` 清理旧文件、`c26cda8c` 导入基线、`aee9d2e4` 添加只读功能 | 当前代码快照保持 `5f04c97b`；P2 改动尚未提交，LICENSE 未变 |
-| 智能任务 UI | 已完成（待人工验收） | 开始/停止观察、OCR 摘要、剧情状态、内存预览、Episode 路径、Episode 只读回放、`auto_dialogue` 人工执行与停止 | 不含模型控制；自动对话按钮会发送键鼠输入，需真机验收 |
-| TaskRunner 生命周期 | 代码完成（待真机验收） | `RunCurrentWithResultAsync` 后台运行；复用任务锁、停止按钮、全局热键、`RuntimeStopped`；停止等待完整收尾 | 尚未验证真实停止延迟、任务拒绝和非智能任务回归 |
+| 仓库基线 | 已完成 | `873670ee` 清理旧文件、`c26cda8c` 导入基线、`aee9d2e4` 添加只读功能、`7fdedbf6` 接入 P2 生命周期与技能 | 当前代码快照 `7fdedbf6`；LICENSE 未变 |
+| 智能任务 UI | 已完成（真机验收通过） | 开始/停止观察、OCR 摘要、剧情状态、内存预览、Episode 路径、Episode 只读回放、`auto_dialogue` 人工执行与停止 | 不含模型控制；自动对话按钮会发送键鼠输入 |
+| TaskRunner 生命周期 | 已完成（真机验收通过） | `RunCurrentWithResultAsync` 后台运行；复用任务锁、停止按钮、全局热键、`RuntimeStopped`；停止等待完整收尾 | 停止延迟受在途同步调用影响；协作式取消不等同即时强停 |
 | IntelligentTaskLease | 代码完成（待真机验收） | 每次观察创建 24h lease；owner/generation/有效期校验；Active/Revoking/Completed；同 lease 信号量串行；先 `CancelInFlight` 再取消 TaskRunner | 到期不打断在途操作；协作式取消不等同即时强停 |
 | Observation | 已完成（待真实 OCR 验收） | 1Hz 顺序截图、限定 ROI OCR、QuestWatch 任务语义、主界面和剧情证据、UTC/代次/序号 | 证据不足时剧情状态为 `null`；每轮释放图像资源 |
 | EpisodeRecorder | 已完成 | 独立 `events.jsonl`、snake_case、串行追加、Flush、完整行写入、释放后拒绝；支持 observation、skill_result、task_result、human_event | 默认循环实际写入 Observation 与 `wait_observe` SkillResult；Recorder 在 TaskRunner 收尾后最后释放 |
-| SkillResult / TaskResult / HumanEvent | 协议已完成，技能数据部分接入 | SkillResult 新增 `skill_result_id`、`skill_name`，保留结构化 reason、UTC 起止、前后观测、证据相对路径和人工纠正 | `wait_observe` 每轮产生结果；`auto_dialogue` 显式调用返回结果，尚无真实使用样本 |
-| `wait_observe` | 代码完成（待真机验收） | 每轮 Observation + SkillResult、10 秒超时、取消/异常结构化结果、同 lease 串行 | 不发送输入；真实 OCR 与超时停止未验收 |
-| `auto_dialogue` | 代码完成（待真机验收） | 显式传入 GameRuntime 与 lease；200ms 复用 AutoSkipTrigger；取消/超时/对话结束/异常结构化结果；finally OnDisabled + ReleaseAll；同实例拒绝重入；页面提供人工执行/停止按钮并记录独立 Episode | 会发送自动剧情输入；无模型自动调用；内部同步 Sleep 只能协作式收尾 |
+| SkillResult / TaskResult / HumanEvent | 协议已完成，技能数据已接入 | SkillResult 新增 `skill_result_id`、`skill_name`，保留结构化 reason、UTC 起止、前后观测、证据相对路径和人工纠正 | `wait_observe` 每轮产生结果；`auto_dialogue` 人工触发时产生 skill_result 与 task_result；人工纠正仍无真实样本 |
+| `wait_observe` | 已完成（真机验收通过） | 每轮 Observation + SkillResult、10 秒超时、取消/异常结构化结果、同 lease 串行 | 不发送输入 |
+| `auto_dialogue` | 已完成（真机验收通过） | 显式传入 GameRuntime 与 lease；200ms 复用 AutoSkipTrigger；取消/超时/对话结束/异常结构化结果；finally OnDisabled + ReleaseAll；同实例拒绝重入；页面提供人工执行/停止按钮并记录独立 Episode | 会发送自动剧情输入；无模型自动调用；内部同步 Sleep 只能协作式收尾 |
 | 只读 Episode 回放 | 已完成 | 页面列出 Episode、读取 JSONL 时间线、跳过损坏行、未知事件类型不崩溃 | 不回放输入、不请求模型、不执行历史建议 |
-| 测试与评审 | 当前切片自动化验证通过 | 主程序 x64 Debug 构建通过；IntelligentTask 定向测试 60/60 通过；评审 blocker/major 已修复 | 不代表 P2 真机验收通过，不覆盖真实 WPF、OCR、键鼠安全和停止时延 |
-| 输入安全边界 | 代码边界已落实（待真机验收） | 默认观察无输入；自动剧情只在显式调用时输入；停止先取消 lease，再等待 TaskRunner 和技能清理 | AutoSkipTrigger 内部同步 Sleep 无法被令牌即时打断；其余四个技能未实现 |
+| 测试与评审 | P2 自动化验证通过 | 主程序 x64 Debug 构建通过；IntelligentTask 定向测试 60/60 通过；评审 blocker/major 已修复；P2 真机验收通过 | 不代表其余技能已验证，不覆盖真实 OCR 全量场景 |
+| 输入安全边界 | 已落实（真机验收通过） | 默认观察无输入；自动剧情只在显式调用时输入；停止先取消 lease，再等待 TaskRunner 和技能清理 | AutoSkipTrigger 内部同步 Sleep 无法被令牌即时打断；其余四个技能未实现 |
 
 详细协议见 [智能任务基础与 P2 技能](design/intelligent-task-foundation.md)。
 
@@ -73,7 +73,7 @@
 
 ### P2：实现 IntelligentTask 生命周期和输入租约
 
-当前代码已完成但尚未提交的部分：
+当前代码已完成部分（已提交 `7fdedbf6`）：
 
 - 智能任务通过 `TaskRunner.RunCurrentWithResultAsync` 接入任务锁、停止按钮、全局热键和 `RuntimeStopped`。
 - 每次观察创建带 owner、generation、24 小时有效期和 Active/Revoking/Completed 状态的 lease，同 lease 技能串行。
@@ -119,4 +119,4 @@
 
 ## 5. 下一次开发建议
 
-下一次先对**当前未提交 P2 做真机验收**，重点验证自动剧情显式调用、所有停止来源、同步 Sleep 在途收尾、松键、事件落盘及非智能任务回归；通过后再适配 `teleport`、`follow_path`、`auto_combat`、`interact`。不要把 60/60 测试或代码完成当作真机验收通过，也不直接进入模型或训练阶段。
+P2 生命周期、租约、`wait_observe` 与 `auto_dialogue` 已提交并通过真机验收。下一次在保持现有生命周期不变的前提下，逐个适配 `teleport`、`follow_path`、`auto_combat`、`interact`，每加入一个技能都重新跑定向测试并做真机取消/超时/松键验收；四个技能稳定后再进入 P3 只读决策服务。不要直接进入模型执行或训练阶段。
